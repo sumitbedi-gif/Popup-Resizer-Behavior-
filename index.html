@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Popup</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: #E8E8E8;
+      font-family: 'Outfit', sans-serif;
+      padding: 48px 120px;
+    }
+
+    /* ─── Popup ─── */
+    .popup {
+      position: relative;
+      width: 480px;
+      min-width: 340px;
+      max-height: 600px;        /* CSS cap — popup-body scrolls beyond this */
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06), 0 12px 40px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* ─── Close ─── */
+    .close-btn {
+      position: absolute; top: 14px; right: 14px;
+      width: 28px; height: 28px;
+      display: flex; align-items: center; justify-content: center;
+      background: none; border: none; color: #B0B0B8;
+      font-size: 20px; line-height: 1; cursor: pointer;
+      border-radius: 6px; z-index: 10;
+      transition: background 0.15s, color 0.15s;
+    }
+    .close-btn:hover { background: #F2F2F5; color: #444; }
+
+    /* ─── Single scroll container (illustration + body scroll together) ─── */
+    .popup-scroll {
+      flex: 1; min-height: 0;
+      overflow-y: auto;
+      border-radius: 16px;
+      scrollbar-width: thin;
+      scrollbar-color: #D8D8E0 transparent;
+    }
+    .popup-scroll::-webkit-scrollbar { width: 4px; }
+    .popup-scroll::-webkit-scrollbar-track { background: transparent; }
+    .popup-scroll::-webkit-scrollbar-thumb { background: #D8D8E0; border-radius: 4px; }
+
+    /* ─── Illustration ─── */
+    .illus-area {
+      height: 220px;
+      display: flex; align-items: flex-end; justify-content: center;
+      background: #fff; padding-top: 16px;
+    }
+    .illus-area img {
+      height: 100%; width: auto; max-width: 88%;
+      object-fit: contain; display: block; pointer-events: none;
+    }
+
+    /* ─── Body ─── */
+    .popup-body {
+      padding: 20px 36px 28px;
+      display: flex; flex-direction: column;
+    }
+
+    .popup-body h1 {
+      font-size: 21px; font-weight: 700; color: #141420;
+      line-height: 1.28; text-align: center; margin-bottom: 10px;
+    }
+    .popup-body > p {
+      font-size: 14px; font-weight: 400; color: #7A7A8C;
+      line-height: 1.65; text-align: center;
+    }
+
+    .text-gap { height: 20px; flex-shrink: 0; }
+
+    .cta-btn {
+      width: 100%; padding: 15px 0;
+      background: #141420; color: #fff; border: none;
+      border-radius: 10px; font-family: 'Outfit', sans-serif;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.18s, transform 0.12s;
+    }
+    .cta-btn:hover  { background: #2C2C3E; }
+    .cta-btn:active { transform: scale(0.99); }
+
+    /* ─── Added elements ─── */
+    .added-elements { display: flex; flex-direction: column; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(7px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .added-el {
+      padding: 14px 0;
+      border-top: 1px solid #F0F0F5;
+      animation: fadeSlide 0.22s ease forwards;
+    }
+
+    /* image */
+    .el-image-wrap {
+      display: flex; justify-content: center;
+    }
+    .el-image-wrap img {
+      width: 60%; max-width: 200px; height: auto;
+      display: block; pointer-events: none;
+    }
+
+    /* heading */
+    .el-heading h3 {
+      font-size: 18px; font-weight: 700;
+      color: #141420; text-align: center;
+    }
+
+    /* text */
+    .el-text p {
+      font-size: 13px; color: #7A7A8C;
+      line-height: 1.65; text-align: center; margin: 0;
+    }
+
+    /* button */
+    .el-button { display: flex; justify-content: center; }
+    .el-btn-item {
+      padding: 9px 22px;
+      border: 1.5px solid #D0D0DC; background: none;
+      border-radius: 8px; font-family: 'Outfit', sans-serif;
+      font-size: 13px; font-weight: 500; cursor: pointer; color: #141420;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .el-btn-item:hover { border-color: #141420; background: #F8F8FA; }
+
+    /* ─── Add panel (floats left of popup) ─── */
+    .add-panel {
+      position: absolute;
+      right: calc(100% + 14px);
+      top: 50%; transform: translateY(-50%);
+      background: #fff;
+      border-radius: 10px;
+      padding: 10px 7px 9px;
+      box-shadow:
+        0 0 0 1px rgba(0,0,0,0.05),
+        0 2px 8px rgba(0,0,0,0.07),
+        0 6px 20px rgba(0,0,0,0.06);
+      display: flex; flex-direction: column;
+      align-items: center; gap: 2px;
+      width: 40px;
+    }
+
+.add-btn {
+      width: 26px; height: 26px;
+      border: none; background: none; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: #909098;
+      transition: background 0.13s, color 0.13s;
+    }
+    .add-btn:hover  { background: #F0F0F6; color: #141420; }
+    .add-btn:active { transform: scale(0.9); }
+
+    /* divider between panel items */
+    .add-panel-divider {
+      width: 18px; height: 1px; background: #F0F0F4; margin: 3px 0;
+    }
+
+    /* ─── Resize handle ─── */
+    .resize-handle {
+      position: absolute; bottom: 0; right: 0;
+      width: 32px; height: 32px; cursor: se-resize;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 20; border-radius: 0 0 16px 0;
+    }
+    .grip { opacity: 0.28; transition: opacity 0.2s; }
+    .resize-handle:hover .grip { opacity: 0.7; }
+
+    /* ─── Size pill (floats right of popup) ─── */
+    .size-pill {
+      position: absolute; bottom: 10px; left: calc(100% + 10px);
+      background: rgba(20,20,32,0.82);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      color: #fff; font-size: 11px; font-weight: 500;
+      padding: 4px 10px; border-radius: 20px;
+      white-space: nowrap; letter-spacing: 0.02em;
+      opacity: 0; transform: translateX(-6px);
+      transition: opacity 0.14s, transform 0.14s;
+      pointer-events: none;
+    }
+    .size-pill.active { opacity: 1; transform: translateX(0); }
+
+    /* ─── Reset button ─── */
+    .reset-btn {
+      background: none; border: none;
+      font-family: 'Outfit', sans-serif;
+      font-size: 12px; font-weight: 500; color: #A8A8B8;
+      cursor: pointer; padding: 6px 16px; border-radius: 20px;
+      letter-spacing: 0.01em;
+      transition: background 0.15s, color 0.15s;
+    }
+    .reset-btn:hover { background: rgba(0,0,0,0.06); color: #555; }
+  </style>
+</head>
+<body>
+
+  <div class="popup" id="popup">
+
+    <button class="close-btn" title="Close">&#x2715;</button>
+
+    <div class="popup-scroll" id="popupScroll">
+
+    <div class="illus-area">
+      <img src="Male Characters Icon Pack.svg" alt="Illustration" draggable="false">
+    </div>
+
+    <div class="popup-body" id="popupBody">
+      <h1>Scheduled System<br>Maintenance</h1>
+      <p>Scheduled maintenance on Jan 25, 2:00–6:00 AM EST. All services will be temporarily unavailable. Please save your work beforehand.</p>
+      <div class="text-gap"></div>
+      <button class="cta-btn">View Status Page</button>
+      <!-- Added elements land here -->
+      <div class="added-elements" id="addedElements"></div>
+    </div>
+
+    </div><!-- end .popup-scroll -->
+
+    <!-- ─── Add elements panel ─── -->
+    <div class="add-panel">
+
+      <!-- Image -->
+      <button class="add-btn" data-type="image" title="Add image">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <rect x="1" y="2.5" width="12" height="9" rx="1.5" stroke="currentColor" stroke-width="1.3"/>
+          <path d="M1 9.5L4.5 6 7 8.5l2-2L13 10" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <div class="add-panel-divider"></div>
+
+      <!-- Heading -->
+      <button class="add-btn" data-type="heading" title="Add heading">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <path d="M2 2.5v9M2 7.5h5.5M7.5 2.5v9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M10 5.5h3M10 8h2.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <!-- Body text -->
+      <button class="add-btn" data-type="text" title="Add body text">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <path d="M1.5 4h11M1.5 7h11M1.5 10h7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <div class="add-panel-divider"></div>
+
+      <!-- Button -->
+      <button class="add-btn" data-type="button" title="Add button">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <rect x="1" y="4" width="12" height="6" rx="2" stroke="currentColor" stroke-width="1.3"/>
+          <path d="M4.5 7h5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- ─── Resize grip ─── -->
+    <div class="resize-handle" id="rh">
+      <svg class="grip" width="14" height="14" viewBox="0 0 14 14" fill="none">
+        <circle cx="12" cy="12" r="1.5" fill="#141420"/>
+        <circle cx="8"  cy="12" r="1.5" fill="#141420"/>
+        <circle cx="12" cy="8"  r="1.5" fill="#141420"/>
+        <circle cx="4"  cy="12" r="1.5" fill="#141420"/>
+        <circle cx="8"  cy="8"  r="1.5" fill="#141420"/>
+        <circle cx="12" cy="4"  r="1.5" fill="#141420"/>
+      </svg>
+    </div>
+
+    <!-- ─── Size pill ─── -->
+    <div class="size-pill" id="pill"></div>
+
+  </div>
+
+  <button class="reset-btn" id="resetBtn">↺  Reset demo</button>
+
+  <script>
+    const popup       = document.getElementById('popup');
+    const rh          = document.getElementById('rh');
+    const pill        = document.getElementById('pill');
+    const popupScroll = document.getElementById('popupScroll');
+    const addedEls    = document.getElementById('addedElements');
+
+    const MAX_W = 800, MAX_H = 600, MIN_W = 340;
+
+    // Height the user has explicitly dragged to. 0 = never dragged, follow content.
+    let userSetHeight = 0;
+
+    // ─── Height helpers ───────────────────────────────────────────────────────
+
+    // True content height — everything lives in popupScroll now (illus + body).
+    // scrollHeight gives the full content size regardless of what's visible.
+    function getNaturalH() {
+      return popupScroll.scrollHeight;
+    }
+
+    // Apply the correct height. animate=true eases the transition.
+    function applyHeight(animate) {
+      const natural = getNaturalH();
+      const final   = Math.min(MAX_H, Math.max(userSetHeight, natural));
+      if (animate) {
+        popup.style.transition = 'height 0.2s ease';
+        popup.style.height     = final + 'px';
+        setTimeout(() => { popup.style.transition = ''; }, 220);
+      } else {
+        popup.style.transition = '';
+        popup.style.height     = final + 'px';
+      }
+      return final;
+    }
+
+    function setPill(w, h) {
+      pill.textContent = `${Math.round(w)} × ${Math.round(h)}`;
+    }
+
+    // ─── Add elements ─────────────────────────────────────────────────────────
+    document.querySelectorAll('.add-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.type;
+        const el   = document.createElement('div');
+        el.className = `added-el el-${type}`;
+
+        switch (type) {
+          case 'image':
+            el.innerHTML = `<div class="el-image-wrap"><img src="Male Characters Icon Pack.svg" draggable="false" alt="Illustration"></div>`;
+            break;
+          case 'heading':
+            el.innerHTML = `<h3>Section Heading</h3>`;
+            break;
+          case 'text':
+            el.innerHTML = `<p>Additional body text goes here. This is a placeholder that provides more context and information for the reader.</p>`;
+            break;
+          case 'button':
+            el.innerHTML = `<div class="el-button"><button class="el-btn-item">Click me</button></div>`;
+            break;
+        }
+
+        addedEls.appendChild(el);
+
+        // scrollHeight already includes the new element synchronously.
+        const natural = getNaturalH();
+
+        if (natural <= MAX_H) {
+          // Still room to grow — animate upward, no scroll.
+          applyHeight(true);
+        } else {
+          // Hit the cap — stay at 600px, smooth-scroll to show new element.
+          applyHeight(false);
+          requestAnimationFrame(() => {
+            popupScroll.scrollTo({ top: popupScroll.scrollHeight, behavior: 'smooth' });
+          });
+        }
+      });
+    });
+
+    // ─── Reset ────────────────────────────────────────────────────────────────
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      const fromH = popup.offsetHeight;
+
+      addedEls.innerHTML = '';
+      userSetHeight = 0;
+      popup.style.width = '480px';
+
+      // popupBody (plain block inside popupScroll) gives accurate natural content
+      // height regardless of how tall the popup currently is.
+      const popupBody = document.getElementById('popupBody');
+      const naturalH  = 220 + popupBody.scrollHeight;
+
+      // Animate from current height → natural height.
+      popup.style.transition = 'none';
+      popup.style.height = fromH + 'px';
+      popup.offsetHeight;                          // flush so 'none' takes effect
+      popup.style.transition = 'height 0.3s ease';
+      popup.style.height = naturalH + 'px';
+      setTimeout(() => {
+        popup.style.transition = '';
+        setPill(popup.offsetWidth, popup.offsetHeight);
+      }, 320);
+    });
+
+    // ─── Resize drag ──────────────────────────────────────────────────────────
+    let dragging = false, sx, sy, sw, sh;
+
+    rh.addEventListener('mousedown', e => {
+      e.preventDefault();
+      dragging = true;
+      sx = e.clientX; sy = e.clientY;
+      sw = popup.offsetWidth; sh = popup.offsetHeight;
+      popup.style.transition = ''; // kill any active ease immediately
+      pill.classList.add('active');
+      setPill(sw, sh);
+      document.documentElement.style.cursor = 'se-resize';
+    });
+
+    document.addEventListener('mousemove', e => {
+      if (!dragging) return;
+
+      const nw       = Math.max(MIN_W, Math.min(MAX_W, sw + (e.clientX - sx)));
+      const desiredH = sh + (e.clientY - sy);
+
+      // Set width first — layout reflows so scrollHeight is accurate for new width.
+      popup.style.width = nw + 'px';
+
+      // Read natural height via scrollHeight — no height:auto hack, no jerk.
+      const naturalH = getNaturalH();
+      const finalH   = Math.min(MAX_H, Math.max(desiredH, naturalH));
+
+      popup.style.height = finalH + 'px';
+      userSetHeight = finalH;
+
+      setPill(nw, finalH);
+    });
+
+    document.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      pill.classList.remove('active');
+      document.documentElement.style.cursor = '';
+    });
+
+    // ─── Init ─────────────────────────────────────────────────────────────────
+    window.addEventListener('load', () => {
+      applyHeight(false);
+      setPill(popup.offsetWidth, popup.offsetHeight);
+    });
+  </script>
+</body>
+</html>
